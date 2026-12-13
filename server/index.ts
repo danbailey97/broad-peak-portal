@@ -79,6 +79,12 @@ app.use('/api/admin/login', adminLoginLimiter);
 app.use('/api', apiLimiter);
 
 app.use(express.json({ limit: '10mb' }));
+// CloudFront (portal.broadpeakcyber.com) strips Authorization on GETs; accept X-Auth-Token instead
+app.use((req, _res, next) => {
+  const t = req.headers['x-auth-token'];
+  if (!req.headers.authorization && typeof t === 'string' && /^(cust|admin)_[A-Za-z0-9-]+$/.test(t)) req.headers.authorization = `Bearer ${t}`;
+  next();
+});
 app.use(routes);
 
 // Serve uploads
