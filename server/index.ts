@@ -79,6 +79,23 @@ app.use('/api/admin/login', adminLoginLimiter);
 app.use('/api', apiLimiter);
 
 app.use(express.json({ limit: '10mb' }));
+// portal.broadpeakcyber.com sits behind CloudFront, which strips headers, cookies and query
+// strings from GET requests. Signed-in GETs are relayed as POST /api/_get { path, token }
+// and re-dispatched here as the original GET.
+app.post('/api/_get', (req: any, res: any, next: any) => {
+  const p = String(req.body?.path || '');
+  if (!p.startsWith('/api/') || p.startsWith('/api/_get')) return res.status(400).json({ error: 'Bad relay path' });
+  const t = String(req.body?.token || '');
+  if (/^(cust|admin)_[A-Za-z0-9-]+$/.test(t)) req.headers.authorization = `Bearer ${t}`;
+  const qi = p.indexOf('?');
+  const query: Record<string, any> = {};
+  if (qi >= 0) new URLSearchParams(p.slice(qi + 1)).forEach((v, k) => { query[k] = v; });
+  req.method = 'GET';
+  req.url = p;
+  req.body = {};
+  Object.defineProperty(req, 'query', { value: query, writable: true, configurable: true, enumerable: true });
+  next();
+});
 // CloudFront (portal.broadpeakcyber.com) strips Authorization on GETs; accept X-Auth-Token instead
 app.use((req, _res, next) => {
   const t = req.headers['x-auth-token'];

@@ -1,25 +1,28 @@
 export const API_BASE = import.meta.env.VITE_API_BASE || '';
 
-// The portal domain sits behind CloudFront, which drops the Authorization header on
-// GET requests. Copy it into X-Auth-Token on every same-origin request so the server
-// still sees who is signed in.
+// The portal domain sits behind CloudFront, which strips the Authorization header,
+// custom headers and query strings from GET requests. Signed-in same-origin GETs to
+// /api/* are relayed as POST /api/_get { path, token }, which the server re-dispatches.
 if (typeof window !== 'undefined' && !(window as any).__bpAuthFetch) {
   (window as any).__bpAuthFetch = true;
   const orig = window.fetch.bind(window);
   window.fetch = (input: any, init: RequestInit = {}) => {
     try {
-      const url = typeof input === 'string' ? input : input?.url || '';
-      const sameOrigin = url.startsWith('/') || url.startsWith(window.location.origin);
-      if (sameOrigin && init.headers) {
+      let url = typeof input === 'string' ? input : input?.url || '';
+      if (url.startsWith(window.location.origin)) url = url.slice(window.location.origin.length);
+      const method = String(init.method || (typeof input !== 'string' && input?.method) || 'GET').toUpperCase();
+      if (url.startsWith('/api/') && method === 'GET' && init.headers) {
         const h = new Headers(init.headers);
         const auth = h.get('Authorization');
-        if (auth && !h.has('X-Auth-Token')) { h.set('X-Auth-Token', auth.replace(/^Bearer\s+/i, '')); init = { ...init, headers: h }; }
+        if (auth) {
+          return orig('/api/_get', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth },
+            body: JSON.stringify({ path: url, token: auth.replace(/^Bearer\s+/i, '') }), signal: init.signal });
+        }
       }
     } catch { /* fall through */ }
     return orig(input, init);
   };
 }
-
 // In-memory auth store (works in all environments including sandboxed iframes)
 let _token = '';
 let _adminToken = (() => { try { return sessionStorage.getItem('bp_admin') || ''; } catch { return ''; } })();

@@ -32,7 +32,10 @@ function usePdfFirstPage(url: string | null, auth = false) {
         const pdfjs: any = await import('pdfjs-dist');
         const worker: any = await import('pdfjs-dist/build/pdf.worker.min.js?url');
         pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-        const doc = await pdfjs.getDocument({ url, httpHeaders: auth ? { Authorization: `Bearer ${getToken()}`, 'X-Auth-Token': getToken() } : undefined }).promise;
+        const src = auth
+          ? { data: new Uint8Array(await (await fetch(url, { headers: { Authorization: `Bearer ${getToken()}` } })).arrayBuffer()) }
+          : { url };
+        const doc = await pdfjs.getDocument(src).promise;
         const page = await doc.getPage(1);
         const vp0 = page.getViewport({ scale: 1 });
         const vp = page.getViewport({ scale: 560 / vp0.width });
