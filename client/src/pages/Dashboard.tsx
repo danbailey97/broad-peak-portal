@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import CEReadiness from './CEReadiness';
 import CyberRiskScore from './CyberRiskScore';
+import ActiveProjectsTab from '../components/ActiveProjects';
 import { useLang, LangToggleDark } from '../lib/LanguageContext';
 import ImplementationWizard from './ImplementationWizard';
 import BarracudaWizard from './BarracudaWizard';
@@ -17,7 +18,7 @@ interface RelevantProduct { id: string; name: string; vendor: string; categories
 interface CategoryEntry { category: string; status: 'active' | 'expired' | 'not_owned'; products: ProductEntry[]; expiresAt: string | null; startedAt?: string | null; }
 interface AccountOwner { name: string; email: string; phone?: string; photo?: string; calendly?: string; welcome_video?: string; }
 interface AwCsm { name: string; email: string; phone: string; }
-interface CustomerData { accountName: string; domain: string; grid: CategoryEntry[]; accountOwner?: AccountOwner; awCsms?: AwCsm[]; }
+interface CustomerData { accountName: string; domain: string; grid: CategoryEntry[]; accountOwner?: AccountOwner; awCsms?: AwCsm[]; features?: { activeProjects?: boolean }; demoMode?: boolean; }
 interface Message { role: 'user' | 'assistant'; content: string; relevantCategories?: string[]; relevantProducts?: RelevantProduct[]; needsHuman?: boolean; }
 interface ResearchDoc { id: string; title: string; filename: string; url: string; uploadedAt: string; }
 
@@ -2198,9 +2199,9 @@ function FirstLoginPasswordModal({ onDone }: { onDone: () => void }) {
   );
 }
 
-export default function Dashboard({ domain, onLogout, mustChangePassword, userEmail, userName }: { domain: string; onLogout: () => void; mustChangePassword?: boolean; userEmail?: string; userName?: string }) {
+export default function Dashboard({ domain, onLogout, mustChangePassword, userEmail, userName, onExitDemo }: { domain: string; onLogout: () => void; mustChangePassword?: boolean; userEmail?: string; userName?: string; onExitDemo?: () => void }) {
   const { t, dir, isAr } = useLang();
-  const [activeTab, setActiveTab] = useState<'products' | 'support' | 'implementation' | 'news' | 'resources' | 'ce-readiness' | 'risk-score'>('products');
+  const [activeTab, setActiveTab] = useState<'products' | 'projects' | 'support' | 'implementation' | 'news' | 'resources' | 'ce-readiness' | 'risk-score'>('products');
   const [selectedCategory, setSelectedCategory] = useState<CategoryEntry | null>(null);
   const [highlightedCategories, setHighlightedCategories] = useState<string[]>([]);
   const [showSecurity, setShowSecurity] = useState(false);
@@ -2230,6 +2231,7 @@ export default function Dashboard({ domain, onLogout, mustChangePassword, userEm
 
   const tabs = [
     { id: 'products' as const, label: t('myProducts') },
+    ...(customer?.features?.activeProjects ? [{ id: 'projects' as const, label: isAr ? 'المشاريع النشطة' : 'Active Projects' }] : []),
     { id: 'support' as const, label: t('technicalSupport') },
     { id: 'implementation' as const, label: isAr ? 'التنفيذ' : 'Implementation' },
     { id: 'news' as const, label: t('newsUpdates') },
@@ -2243,6 +2245,14 @@ export default function Dashboard({ domain, onLogout, mustChangePassword, userEm
       style={{ fontFamily: isAr ? "'Cairo', sans-serif" : undefined }}>
       {showSecurity && <SecuritySettings domain={userEmail || domain} onClose={() => setShowSecurity(false)} />}
       {showPwdPrompt && <FirstLoginPasswordModal onDone={() => setShowPwdPrompt(false)} />}
+      {onExitDemo && (
+        <div className="bg-[#1f2937] text-white text-xs sm:text-sm" data-testid="demo-banner">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-3">
+            <span><strong>Demo mode</strong> · real account data shown as {customer?.accountName || 'TEST Company'}. Tickets are sample data and changes are disabled.</span>
+            <button onClick={onExitDemo} data-testid="button-exit-demo" className="flex-shrink-0 bg-white text-[#1f2937] font-semibold px-3 py-1 rounded-lg hover:bg-white/90">Back to admin</button>
+          </div>
+        </div>
+      )}
       {/* Header */}
       <header className="border-b border-[#e5e7eb] bg-white sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
@@ -2397,6 +2407,7 @@ export default function Dashboard({ domain, onLogout, mustChangePassword, userEm
               </div>
             )}
 
+            {activeTab === 'projects' && customer.features?.activeProjects && <ActiveProjectsTab accountOwner={customer.accountOwner} />}
             {activeTab === 'support' && <TechnicalSupportTab domain={domain} accountName={customer.accountName} accountOwner={customer.accountOwner} awCsms={customer.awCsms || []} />}
             {activeTab === 'implementation' && <ImplementationTab domain={domain} accountName={customer.accountName} />}
             {activeTab === 'news' && <NewsTab domain={domain} />}

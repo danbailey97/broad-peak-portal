@@ -68,9 +68,9 @@ export async function setPassword(domain: string, newPassword: string): Promise<
 }
 
 // ── Password reset token ──────────────────────────────────────────────────────
-export function generateResetToken(domain: string): string {
+export function generateResetToken(domain: string, expiryMinutes: number = RESET_EXPIRY_MINUTES): string {
   const token = uuid();
-  const expires = new Date(Date.now() + RESET_EXPIRY_MINUTES * 60 * 1000).toISOString();
+  const expires = new Date(Date.now() + expiryMinutes * 60 * 1000).toISOString();
   db.prepare(
     `INSERT INTO customer_auth (domain, reset_token, reset_expires, updated_at)
      VALUES (?, ?, ?, datetime('now'))

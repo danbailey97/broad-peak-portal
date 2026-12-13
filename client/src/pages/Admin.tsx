@@ -2,7 +2,8 @@ import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { apiFetch, getAdminToken } from '../lib/api';
-import { Upload, Trash2, Plus, LogOut, Shield, Users, FileText, BookOpen, ChevronDown, ChevronUp, ExternalLink, Loader2, Calendar, Phone, Mail } from 'lucide-react';
+import { Upload, Trash2, Plus, LogOut, Shield, Users, FileText, BookOpen, ChevronDown, ChevronUp, ExternalLink, Loader2, Calendar, Phone, Mail, MonitorPlay, Building2, FolderKanban } from 'lucide-react';
+import { AdminLogin, Customers, ProjectsEditor } from './AdminTeam';
 
 const ALL_CATEGORIES = [
   'Email Protection', 'Data Protection', 'Network Protection', 'Application Protection',
@@ -75,7 +76,13 @@ function PortalUsers() {
   );
 }
 
-export default function Admin({ onLogout }: { onLogout: () => void }) {
+export default function Admin({ onLogout, onDemo }: { onLogout: () => void; onDemo: () => void }) {
+  const [signedIn, setSignedIn] = useState(!!getAdminToken());
+  if (!signedIn) return <AdminLogin onDone={() => setSignedIn(true)} onBack={onLogout} />;
+  return <AdminInner onLogout={onLogout} onDemo={onDemo} />;
+}
+
+function AdminInner({ onLogout, onDemo }: { onLogout: () => void; onDemo: () => void }) {
   const qc = useQueryClient();
 
   // ── Account Managers ──────────────────────────────────────
@@ -163,13 +170,17 @@ export default function Admin({ onLogout }: { onLogout: () => void }) {
   return (
     <div className="min-h-screen flex flex-col bg-[#f0f2f5]">
       <header className="border-b border-[#e5e7eb] bg-white sticky top-0 z-40">
-        <div className="max-w-4xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/logo-black-text.jpg" alt="Broad Peak Cyber" className="h-8 object-contain" />
             <span className="text-[#9ca3af] text-sm">/ Admin</span>
           </div>
           <div className="flex items-center gap-4">
-            <div className="text-xs text-[#9ca3af] hidden md:block">
+            <button onClick={onDemo} data-testid="button-demo-mode"
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#1f2937] text-white text-sm font-semibold hover:bg-[#374151] transition-colors">
+              <MonitorPlay className="w-4 h-4" /> Demo mode
+            </button>
+            <div className="text-xs text-[#9ca3af] hidden lg:block">
               Password: <span className="font-mono text-[#6b7280]">BPAdmin2024!</span> ·
               URL: <span className="font-mono text-[#6b7280]">/#admin</span>
             </div>
@@ -180,11 +191,19 @@ export default function Admin({ onLogout }: { onLogout: () => void }) {
         </div>
       </header>
 
-      <div className="flex-1 max-w-4xl mx-auto w-full px-6 py-8 space-y-6">
+      <div className="flex-1 max-w-6xl mx-auto w-full px-6 py-8 space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-[#1f2937]">Admin Portal</h1>
           {stats && <p className="text-[#9ca3af] text-sm mt-1">{stats.count} customer accounts cached · Last updated: {stats.lastUpdated ? new Date(stats.lastUpdated).toLocaleString() : 'never'}</p>}
         </div>
+
+        <Section title="Customers" icon={Building2}>
+          <Customers />
+        </Section>
+
+        <Section title="Active Projects (demo: TEST Company)" icon={FolderKanban} defaultOpen={false}>
+          <ProjectsEditor domain="test-company.broadpeakcyber.com" accountName="TEST Company" />
+        </Section>
 
         {/* Account Manager Profiles */}
         <Section title="Portal Users" icon={Shield} defaultOpen={false}>

@@ -32,6 +32,7 @@
     "node-fetch": "^3.3.2",
     "nodemailer": "^9.0.5",
     "otplib": "^13.5.0",
+    "pdfjs-dist": "^3.11.174",
     "postcss": "^8.4.33",
     "qrcode": "^1.5.4",
     "react-markdown": "^10.1.0",

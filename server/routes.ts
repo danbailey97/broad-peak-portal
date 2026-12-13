@@ -1,4 +1,5 @@
-import { DEMO_EMAIL, DEMO_NAME, DEMO_PASSWORD, DEMO_DOMAIN, TEST_USERS, demoTickets, isDemo } from './demo';
+import { DEMO_EMAIL, DEMO_NAME, DEMO_PASSWORD, DEMO_DOMAIN, TEST_USERS, TEST_DOMAIN, demoTickets, isDemo } from './demo';
+import { mountTeam, projectsEnabled } from './team.js';
 import express from 'express';
 import multer from 'multer';
 import path from 'path';
@@ -320,7 +321,7 @@ router.post('/api/activity', (req: any, res: any) => {
 router.post('/api/auth/set-initial-password', async (req: any, res: any) => {
   const row = sessionRow(req);
   if (!row || !row.user_email) return res.status(401).json({ error: 'Session expired — please sign in again' });
-  if (row.user_email === DEMO_EMAIL) return res.status(403).json({ error: 'Password changes are disabled on the demo account' });
+  if (isDemo(row.user_email)) return res.status(403).json({ error: 'Password changes are disabled on the demo account' });
   const { newPassword } = req.body || {};
   if (!newPassword || newPassword.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' });
   if (newPassword === CUSTOMER_PASSWORD) return res.status(400).json({ error: 'Please choose a password different from the temporary one' });
@@ -581,6 +582,8 @@ router.get('/api/customer/:domain', async (req, res) => {
       grid: customer.grid,
       accountOwner,
       awCsms: customer.awCsms || [],
+      features: { activeProjects: projectsEnabled(customer.domain) },
+      demoMode: customer.domain === TEST_DOMAIN,
     });
   } catch (err: any) {
     console.error('Customer data error:', err);
@@ -1765,7 +1768,7 @@ router.post('/api/auth/reset-password', async (req, res) => {
 function requireUser(req: any, res: any): string | null {
   const email = sessionUser(req);
   if (!email) { res.status(401).json({ error: 'Session expired — please sign in again' }); return null; }
-  if (email === DEMO_EMAIL && req.method !== 'GET') { res.status(403).json({ error: 'Password and 2FA changes are disabled on the demo account' }); return null; }
+  if (isDemo(email) && req.method !== 'GET') { res.status(403).json({ error: 'Password and 2FA changes are disabled on the demo account' }); return null; }
   return email;
 }
 
@@ -2053,5 +2056,7 @@ Write a Claude Computer Use / CoWork browser prompt that would allow Claude to t
     res.status(500).json({ ok: false, error: err.message });
   }
 });
+
+mountTeam(router, { requireAdmin, sessionRow, logActivity, directFetch, fetchOpts, FD_DOMAIN, FD_AUTH });
 
 export default router;

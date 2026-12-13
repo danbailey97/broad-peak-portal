@@ -118,4 +118,43 @@ try { db.exec('ALTER TABLE activity_log ADD COLUMN user_email TEXT'); } catch { 
 // Safe migrations for columns added after initial deployment
 try { db.exec('ALTER TABLE account_managers ADD COLUMN welcome_video_path TEXT'); } catch { /* already exists */ }
 
+// Admin-editable email address that portal invite / reset emails are sent to.
+// Kept separate from portal_contacts so the daily Salesforce contact sync never wipes it.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS contact_overrides (
+    email TEXT PRIMARY KEY,
+    send_to TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS invite_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    send_to TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    method TEXT,
+    status TEXT,
+    sent_at TEXT NOT NULL
+  );
+  -- Active Projects: open opportunities (POC, Commercial Approval, Renewal).
+  -- id is the Salesforce Opportunity Id when synced, or proj_<uuid> when added in Admin.
+  CREATE TABLE IF NOT EXISTS portal_projects (
+    id TEXT PRIMARY KEY,
+    domain TEXT NOT NULL,
+    name TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    close_date TEXT,
+    project_text TEXT,
+    vidyard_link TEXT,
+    docusign_link TEXT,
+    proposal_link TEXT,
+    proposal_file TEXT,
+    proposal_file_name TEXT,
+    renewal_products TEXT,
+    renewal_expires TEXT,
+    source TEXT NOT NULL DEFAULT 'manual',
+    updated_at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_portal_projects_domain ON portal_projects(domain);
+`);
+
 export default db;

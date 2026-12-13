@@ -2,13 +2,13 @@ export const API_BASE = import.meta.env.VITE_API_BASE || '';
 
 // In-memory auth store (works in all environments including sandboxed iframes)
 let _token = '';
-let _adminToken = '';
+let _adminToken = (() => { try { return sessionStorage.getItem('bp_admin') || ''; } catch { return ''; } })();
 
 export function setToken(t: string) { _token = t; }
 export function getToken() { return _token; }
-export function setAdminToken(t: string) { _adminToken = t; }
+export function setAdminToken(t: string) { _adminToken = t; try { t ? sessionStorage.setItem('bp_admin', t) : sessionStorage.removeItem('bp_admin'); } catch { /* sandboxed */ } }
 export function getAdminToken() { return _adminToken; }
-export function clearTokens() { _token = ''; _adminToken = ''; }
+export function clearTokens() { _token = ''; setAdminToken(''); }
 
 export async function apiFetch(path: string, opts: RequestInit = {}) {
   const token = getToken() || getAdminToken();

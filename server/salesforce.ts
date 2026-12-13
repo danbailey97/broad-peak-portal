@@ -1,4 +1,4 @@
-import { DEMO_DOMAIN, demoCustomer } from './demo';
+import { DEMO_DOMAIN, demoCustomer, TEST_DOMAIN, TEST_ACCOUNT_NAME, TEST_SOURCE_DOMAIN } from './demo';
 /**
  * salesforce.ts - Cache-first Salesforce data layer
  * 
@@ -57,6 +57,11 @@ export async function getCustomerByDomain(emailDomain: string): Promise<Customer
   // Normalise: strip www., lowercase, handle full email addresses
   const domain = normaliseDomain(emailDomain);
   if (domain === DEMO_DOMAIN) return demoCustomer() as any;
+  if (domain === TEST_DOMAIN) {
+    // Same data as the source account, under a neutral name
+    const src = (await getCustomerByDomain(TEST_SOURCE_DOMAIN)) || (demoCustomer() as any);
+    return { ...src, accountName: TEST_ACCOUNT_NAME, domain: TEST_DOMAIN } as any;
+  }
 
   // Try exact match first
   const row = db.prepare('SELECT data FROM sf_cache WHERE domain = ?').get(domain) as any;

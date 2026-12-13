@@ -50,9 +50,17 @@ export function demoTickets() {
   ];
 }
 
+// Admin "Demo mode": a copy of a real account (Police Federation) shown under a
+// neutral name so the team can demo the portal with realistic data.
+export const TEST_DOMAIN = 'test-company.broadpeakcyber.com';
+export const TEST_EMAIL = 'test.company@broadpeakcyber.com';
+export const TEST_NAME = 'Broad Peak Team';
+export const TEST_ACCOUNT_NAME = 'TEST Company';
+export const TEST_SOURCE_DOMAIN = 'polfed.org';
+
 export function isDemo(v: string | null | undefined) {
   const s = String(v || '').toLowerCase().trim();
-  return s === DEMO_EMAIL || s === DEMO_DOMAIN;
+  return s === DEMO_EMAIL || s === DEMO_DOMAIN || s === TEST_EMAIL || s === TEST_DOMAIN;
 }
 
 // Broad Peak staff test logins attached to a real customer account. Kept in code
