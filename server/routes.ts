@@ -1,4 +1,4 @@
-import { DEMO_EMAIL, DEMO_NAME, DEMO_PASSWORD, DEMO_DOMAIN, TEST_USERS, TEST_DOMAIN, demoTickets, isDemo } from './demo';
+import { DEMO_EMAIL, DEMO_NAME, DEMO_PASSWORD, DEMO_DOMAIN, TEST_USERS, TEST_DOMAIN, TEST_EMAIL, TEST_NAME, testLoginPasswordOk, demoTickets, isDemo } from './demo';
 import { mountTeam, projectsEnabled } from './team.js';
 import express from 'express';
 import multer from 'multer';
@@ -254,11 +254,12 @@ router.post('/api/login', async (req, res) => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'Please enter your full work email address (e.g. name@company.com)' });
 
   // Only Contacts on the customer's Salesforce Account may sign in
-  const demo = email === DEMO_EMAIL;
-  const contact = demo ? { domain: DEMO_DOMAIN, name: DEMO_NAME } : (db.prepare('SELECT * FROM portal_contacts WHERE email = ?').get(email) as any) || TEST_USERS[email] || null;
+  const testCo = email === TEST_EMAIL;
+  const demo = email === DEMO_EMAIL || testCo;
+  const contact = testCo ? { domain: TEST_DOMAIN, name: TEST_NAME } : email === DEMO_EMAIL ? { domain: DEMO_DOMAIN, name: DEMO_NAME } : (db.prepare('SELECT * FROM portal_contacts WHERE email = ?').get(email) as any) || TEST_USERS[email] || null;
   if (!contact) return res.status(401).json({ error: 'This email address is not registered for portal access. Please contact your Broad Peak account manager.' });
 
-  const passwordOk = demo ? password === DEMO_PASSWORD : await verifyPassword(email, password);
+  const passwordOk = testCo ? testLoginPasswordOk(password) : demo ? password === DEMO_PASSWORD : await verifyPassword(email, password);
   if (!passwordOk) return res.status(401).json({ error: 'Invalid email or password' });
 
   if (!demo && isTotpEnabled(email)) {

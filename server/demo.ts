@@ -53,7 +53,15 @@ export function demoTickets() {
 // Admin "Demo mode": a copy of a real account (Police Federation) shown under a
 // neutral name so the team can demo the portal with realistic data.
 export const TEST_DOMAIN = 'test-company.broadpeakcyber.com';
-export const TEST_EMAIL = 'test.company@broadpeakcyber.com';
+export const TEST_EMAIL = 'info@broadpeakcyber.com';
+// Direct sign-in for the TEST Company account. The password is held in the
+// TEST_LOGIN_PASSWORD environment variable on Render (never in this public repo).
+export function testLoginPasswordOk(pw: string) {
+  const want = process.env.TEST_LOGIN_PASSWORD || '';
+  if (!want || typeof pw !== 'string' || pw.length !== want.length) return false;
+  let d = 0; for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ pw.charCodeAt(i);
+  return d === 0;
+}
 export const TEST_NAME = 'Broad Peak Team';
 export const TEST_ACCOUNT_NAME = 'TEST Company';
 export const TEST_SOURCE_DOMAIN = 'polfed.org';
